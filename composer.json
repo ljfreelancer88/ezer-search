@@ -1,0 +1,36 @@
+{
+    "name": "minimaxweb/ezer-search",
+    "description": "High-performance, WooCommerce-ready WordPress search plugin powered by Loupe (SQLite full-text search engine).",
+    "type": "wordpress-plugin",
+    "license": "GPL-2.0-or-later",
+    "authors": [
+        {
+            "name": "Jake Pucan",
+            "homepage": "https://minimaxweb.ca"
+        }
+    ],
+    "require": {
+        "php": ">=8.3",
+        "loupe/loupe": "^0.12 || ^0.13 || ^0.14 || ^1.0"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^11",
+        "brain/monkey": "^2.6",
+        "mockery/mockery": "^1.6"
+    },
+    "autoload": {
+        "psr-4": {
+            "MinimaxWeb\\EzerSearch\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "MinimaxWeb\\EzerSearch\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "php -d memory_limit=512M vendor/bin/phpunit",
+        "test:unit": "php -d memory_limit=512M vendor/bin/phpunit --testsuite unit",
+        "test:integration": "php -d memory_limit=512M vendor/bin/phpunit --testsuite integration"
+    }
+}
