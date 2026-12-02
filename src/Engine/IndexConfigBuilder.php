@@ -38,7 +38,7 @@ final class IndexConfigBuilder {
 			$typo = $typo->withFirstCharTypoCountsDouble( false );
 		}
 
-		return Configuration::create()
+		return self::createSafeConfiguration()
 			->withPrimaryKey( 'id' )
 			->withSearchableAttributes( [
 				'title',
@@ -74,5 +74,42 @@ final class IndexConfigBuilder {
 			->withTypoTolerance( $typo )
 			->withLanguages( $languages )
 			->withVacuumProbability( 5 );
+	}
+
+	/**
+	 * Avoids instantiating Loupe's ApcuCachePool when another WordPress plugin
+	 * has already loaded an incompatible psr/cache (1.x/2.x) interface, or inside
+	 * WordPress where global psr/cache 3.0 could conflict with other plugins.
+	 */
+	private static function createSafeConfiguration(): Configuration {
+		$apcuAvailable = function_exists( 'apcu_fetch' ) && function_exists( 'apcu_store' );
+
+		if ( ! $apcuAvailable ) {
+			return Configuration::create();
+		}
+
+		$canUseApcuCache = ! defined( 'ABSPATH' ) && self::isPsrCacheV3Compatible();
+		if ( $canUseApcuCache ) {
+			return Configuration::create();
+		}
+
+		// Skip Configuration::__construct() so ApcuCachePool is never loaded;
+		// TypoTolerance is initialized immediately via withTypoTolerance().
+		return ( new \ReflectionClass( Configuration::class ) )->newInstanceWithoutConstructor();
+	}
+
+	private static function isPsrCacheV3Compatible(): bool {
+		if ( ! interface_exists( \Psr\Cache\CacheItemPoolInterface::class ) ) {
+			return false;
+		}
+
+		try {
+			$method = new \ReflectionMethod( \Psr\Cache\CacheItemPoolInterface::class, 'getItem' );
+			$params = $method->getParameters();
+
+			return isset( $params[0] ) && $params[0]->hasType() && $method->hasReturnType();
+		} catch ( \Throwable ) {
+			return false;
+		}
 	}
 }
